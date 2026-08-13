@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Стив и стаканы</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='0.9em' font-size='90'%3E%F0%9F%8E%B2%3C/text%3E%3C/svg%3E">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--swap-ms:400ms}
+body{
+  font-family:"Comic Sans MS","Segoe UI",system-ui,sans-serif;
+  background:linear-gradient(180deg,#74c0fc 0%,#a5d8ff 45%,#d0ebff 100%);
+  min-height:100vh;
+  padding:10px 12px 44px;
+  user-select:none;
+  -webkit-tap-highlight-color:transparent;
+  color:#212529;
+  overflow-x:hidden;
+}
+/* облака на фоне */
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(80px 40px at 12% 12%,rgba(255,255,255,.85) 60%,transparent 62%),
+    radial-gradient(60px 32px at 22% 9%,rgba(255,255,255,.85) 60%,transparent 62%),
+    radial-gradient(90px 45px at 78% 16%,rgba(255,255,255,.75) 60%,transparent 62%),
+    radial-gradient(60px 30px at 88% 12%,rgba(255,255,255,.75) 60%,transparent 62%);
+}
+#game{position:relative;z-index:1;max-width:880px;margin:0 auto}
+h1{text-align:center;color:#1864ab;font-size:clamp(22px,4.5vw,34px);text-shadow:0 2px 0 rgba(255,255,255,.7);margin-bottom:8px}
+
+/* ---------- шапка со статистикой ---------- */
+#stats-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin-bottom:6px}
+.stat{background:rgba(255,255,255,.88);border-radius:999px;padding:6px 14px;font-size:16px;font-weight:bold;color:#495057;box-shadow:0 2px 4px rgba(0,0,0,.12)}
+.stat b{color:#e8590c}
+#btn-mute{background:rgba(255,255,255,.88);border:none;border-radius:999px;width:42px;height:42px;font-size:20px;cursor:pointer;box-shadow:0 2px 4px rgba(0,0,0,.12)}
+#btn-mute:hover{transform:scale(1.08)}
+
+/* ---------- Стив и пузырь ---------- */
+#steve-area{display:flex;align-items:center;gap:8px;margin:2px 0 4px;min-height:150px}
+#steve{width:132px;flex:0 0 auto;animation:bob 2.8s ease-in-out infinite;transform-origin:50% 100%;overflow:visible}
+#steve.jump{animation:jump .6s ease}
+#steve .mouth{visibility:hidden}
+#steve[data-mood="smile"] .mouth-smile{visibility:visible}
+#steve[data-mood="open"] .mouth-open{visibility:visible}
+#steve[data-mood="sad"] .mouth-sad{visibility:visible}
+#steve[data-mood="o"] .mouth-o{visibility:visible}
+#bubble{position:relative;background:#fff;border:3px solid #4dabf7;border-radius:18px;padding:12px 18px;font-size:19px;font-weight:bold;color:#1971c2;max-width:440px;box-shadow:0 4px 10px rgba(0,0,0,.12)}
+#bubble::before{content:'';position:absolute;left:-21px;top:calc(50% - 10px);border:10px solid transparent;border-right:12px solid #4dabf7}
+#bubble::after{content:'';position:absolute;left:-15px;top:calc(50% - 8px);border:8px solid transparent;border-right:10px solid #fff}
+#bubble.pop{animation:pop .28s ease}
+
+/* ---------- стол и стаканы ---------- */
+#table{position:relative;
+  background:
+    repeating-linear-gradient(90deg,rgba(0,0,0,.05) 0 2px,transparent 2px 110px),
+    linear-gradient(180deg,#b07d52 0%,#96603b 60%,#7f5539 100%);
+  border-radius:22px;padding:12px 10px 4px;
+  box-shadow:0 10px 0 #6f4e37,0 18px 26px rgba(0,0,0,.28);
+}
+#cups-area{position:relative;height:250px;--cup-scale:1}
+.cup{position:absolute;left:0;bottom:6px;width:100px;height:150px;z-index:2;
+  transform-origin:50% 100%;
+  transition:transform var(--swap-ms) ease-in-out;
+  will-change:transform;
+}
+#cups-area.no-anim .cup{transition:none!important}
+.cup::before{content:'';position:absolute;left:8px;right:8px;bottom:-5px;height:14px;
+  background:rgba(33,10,0,.3);border-radius:50%;filter:blur(3px);
+  transition:transform .45s ease,opacity .45s ease;
+}
+.cup.lifted::before{transform:scaleX(.62);opacity:.22}
+.cup-inner{position:absolute;inset:0;transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
+.cup.lifted .cup-inner{transform:translateY(-112px) rotate(-5deg)}
+.cup.front{z-index:3}
+.cup.back{z-index:1}
+.cup.front .cup-inner{transform:translateY(-7px) scale(1.05)}
+.cup.back .cup-inner{transform:translateY(2px) scale(.94)}
+.cup-rim{position:absolute;top:0;left:0;width:100px;height:16px;border-radius:9px;
+  background:linear-gradient(180deg,#f26d6d,#c92a2a);box-shadow:0 2px 3px rgba(0,0,0,.35);z-index:2}
+.cup-body{position:absolute;top:12px;left:5px;width:90px;height:124px;
+  background:
+    repeating-linear-gradient(180deg,rgba(255,255,255,.14) 0 4px,transparent 4px 30px),
+    linear-gradient(105deg,#ff8787 0%,#e63946 45%,#a4161a 100%);
+  clip-path:polygon(5% 0,95% 0,80% 100%,20% 100%);
+}
+.cup-body::after{content:'';position:absolute;left:17%;top:5%;width:11%;height:82%;
+  background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.05));
+  border-radius:10px;transform:skewX(-3deg)}
+#cups-area.guessable .cup{cursor:pointer}
+#cups-area.guessable .cup:hover .cup-inner{transform:translateY(-12px)}
+
+/* ---------- кость ---------- */
+#die{position:absolute;left:0;bottom:10px;width:54px;height:54px;z-index:1;
+  transform-origin:50% 100%;
+  background:linear-gradient(145deg,#ffffff,#f1f3f5);
+  border-radius:11px;
+  box-shadow:inset -3px -3px 6px rgba(0,0,0,.14),0 3px 6px rgba(0,0,0,.3);
+  display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+  padding:7px;pointer-events:none;
+}
+.pip{width:9px;height:9px;background:#212529;border-radius:50%;place-self:center;visibility:hidden}
+
+/* ---------- панель управления ---------- */
+#control-panel{background:rgba(255,255,255,.92);border-radius:20px;margin-top:18px;padding:14px 16px;box-shadow:0 6px 16px rgba(0,0,0,.15);text-align:center}
+#level-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:12px}
+.level-btn{border:2px solid #74c0fc;background:#e7f5ff;color:#1971c2;font-weight:bold;font-size:16px;padding:9px 16px;border-radius:999px;cursor:pointer;font-family:inherit;transition:transform .15s,background .15s}
+.level-btn:hover:not(:disabled){transform:translateY(-2px)}
+.level-btn.sel{background:linear-gradient(180deg,#339af0,#1c7ed6);color:#fff;border-color:#1864ab}
+#bet-row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin-bottom:14px}
+.bet-title{font-size:18px;font-weight:bold;color:#495057}
+.bet-btn{width:58px;height:58px;border-radius:50%;border:3px solid #b08514;cursor:pointer;font-family:inherit;font-size:19px;font-weight:bold;color:#7a4f01;
+  background:radial-gradient(circle at 35% 30%,#ffe680,#fcc419 60%,#e8a304);
+  box-shadow:0 3px 6px rgba(0,0,0,.25);transition:transform .15s,box-shadow .15s}
+.bet-btn:hover:not(:disabled){transform:translateY(-3px)}
+.bet-btn.sel{box-shadow:0 0 0 4px #fff,0 0 0 8px #fab005;transform:scale(1.08)}
+button:disabled{filter:grayscale(.8);opacity:.45;cursor:not-allowed;transform:none!important}
+#bet-label{font-size:18px;font-weight:bold;color:#2b8a3e;background:#ebfbee;border-radius:12px;padding:8px 14px}
+#btn-play{font-family:inherit;font-size:26px;font-weight:bold;color:#fff;background:linear-gradient(180deg,#51cf66,#2f9e44);border:none;border-radius:999px;padding:13px 64px;cursor:pointer;box-shadow:0 6px 0 #237032,0 10px 14px rgba(0,0,0,.2);transition:transform .1s,box-shadow .1s}
+#btn-play:hover:not(:disabled){transform:translateY(-2px)}
+#btn-play:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 #237032}
+#hint{margin-top:10px;font-size:14px;color:#3b5bdb;text-align:center}
+
+/* ---------- эффекты и оверлеи ---------- */
+#flash{position:fixed;inset:0;pointer-events:none;z-index:900}
+#flash.on{animation:redflash .65s ease-out}
+#game.shake{animation:shake .5s ease}
+#bankrupt-modal{position:fixed;inset:0;z-index:950;background:rgba(33,37,41,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+#bankrupt-modal.hidden{display:none}
+.modal-card{background:#fff;border-radius:24px;padding:26px 30px;text-align:center;max-width:360px;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.modal-card .modal-emoji{font-size:56px}
+.modal-card h2{color:#c92a2a;font-size:24px;margin:8px 0}
+.modal-card p{font-size:18px;color:#495057;margin-bottom:16px}
+#btn-rescue{font-family:inherit;font-size:20px;font-weight:bold;color:#fff;background:linear-gradient(180deg,#fcc419,#e8a304);border:none;border-radius:999px;padding:12px 28px;cursor:pointer;box-shadow:0 5px 0 #b08514}
+#btn-rescue:active{transform:translateY(3px);box-shadow:0 2px 0 #b08514}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:1000}
+
+@keyframes bob{50%{transform:translateY(-5px)}}
+@keyframes jump{0%{transform:translateY(0)}30%{transform:translateY(-18px)}55%{transform:translateY(0)}75%{transform:translateY(-8px)}100%{transform:translateY(0)}}
+@keyframes pop{0%{transform:scale(.85)}70%{transform:scale(1.04)}100%{transform:scale(1)}}
+@keyframes redflash{0%{background:rgba(224,49,49,0)}18%{background:rgba(224,49,49,.55)}100%{background:rgba(224,49,49,0)}}
+@keyframes shake{0%,100%{transform:translateX(0)}15%{transform:translateX(-11px)}35%{transform:translateX(9px)}55%{transform:translateX(-7px)}75%{transform:translateX(5px)}}
+
+@media (max-width:620px){
+  #bubble{font-size:15px;padding:9px 12px}
+  #steve{width:100px}
+  #steve-area{min-height:120px}
+  #cups-area{height:215px}
+  #btn-play{width:100%;padding:13px 0}
+}
+@media (prefers-reduced-motion:reduce){
+  #steve{animation:none}
+}
+</style>
+</head>
+<body>
+<div id="game">
+  <h1>🎲 Стив и стаканы 🥤</h1>
+
+  <header id="stats-bar">
+    <span class="stat">🪙 <b id="bank-val">100</b></span>
+    <span class="stat">✅ Победы: <b id="wins-val">0</b></span>
+    <span class="stat">❌ Поражения: <b id="losses-val">0</b></span>
+    <span class="stat">🔥 Серия: <b id="streak-val">0</b></span>
+    <button id="btn-mute" aria-label="Звук">🔊</button>
+  </header>
+
+  <section id="steve-area">
+    <svg id="steve" data-mood="smile" viewBox="0 0 160 210" role="img" aria-label="Стив">
+      <defs>
+        <clipPath id="torsoClip"><path d="M56 100 Q80 90 104 100 L112 152 H48 Z"/></clipPath>
+      </defs>
+      <!-- ноги -->
+      <path d="M64 172 V194" stroke="#f7c08a" stroke-width="13" stroke-linecap="round"/>
+      <path d="M96 172 V194" stroke="#f7c08a" stroke-width="13" stroke-linecap="round"/>
+      <ellipse cx="62" cy="200" rx="15" ry="7.5" fill="#e03131"/>
+      <ellipse cx="98" cy="200" rx="15" ry="7.5" fill="#e03131"/>
+      <!-- руки -->
+      <path d="M56 108 Q36 118 34 140" stroke="#f7c08a" stroke-width="13" fill="none" stroke-linecap="round"/>
+      <path d="M104 108 Q124 118 126 140" stroke="#f7c08a" stroke-width="13" fill="none" stroke-linecap="round"/>
+      <circle cx="34" cy="140" r="7" fill="#f7c08a"/>
+      <circle cx="126" cy="140" r="7" fill="#f7c08a"/>
+      <!-- футболка -->
+      <path d="M56 100 Q80 90 104 100 L112 152 H48 Z" fill="#12b886"/>
+      <rect x="40" y="121" width="80" height="11" fill="#ffffff" opacity=".45" clip-path="url(#torsoClip)"/>
+      <circle cx="56" cy="106" r="10" fill="#12b886"/>
+      <circle cx="104" cy="106" r="10" fill="#12b886"/>
+      <!-- шорты -->
+      <path d="M50 150 H110 V168 Q110 176 102 176 H88 L80 162 L72 176 H58 Q50 176 50 168 Z" fill="#4263eb"/>
+      <!-- голова -->
+      <circle cx="80" cy="54" r="40" fill="#8b5e3c"/>
+      <circle cx="45" cy="66" r="7" fill="#f7c08a"/>
+      <circle cx="115" cy="66" r="7" fill="#f7c08a"/>
+      <circle cx="80" cy="64" r="34" fill="#ffd9b3"/>
+      <circle cx="56" cy="38" r="11" fill="#8b5e3c"/>
+      <circle cx="80" cy="32" r="12" fill="#8b5e3c"/>
+      <circle cx="104" cy="38" r="11" fill="#8b5e3c"/>
+      <!-- брови -->
+      <path d="M56 50 Q64 45 72 50" stroke="#7a4a22" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      <path d="M88 50 Q96 45 104 50" stroke="#7a4a22" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      <!-- глаза -->
+      <ellipse cx="65" cy="60" rx="7" ry="8" fill="#fff"/>
+      <ellipse cx="95" cy="60" rx="7" ry="8" fill="#fff"/>
+      <circle cx="66" cy="62" r="3.4" fill="#343a40"/>
+      <circle cx="94" cy="62" r="3.4" fill="#343a40"/>
+      <circle cx="64.6" cy="60.4" r="1.2" fill="#fff"/>
+      <circle cx="92.6" cy="60.4" r="1.2" fill="#fff"/>
+      <!-- щёки и нос -->
+      <circle cx="56" cy="74" r="6" fill="#ffb3c1" opacity=".6"/>
+      <circle cx="104" cy="74" r="6" fill="#ffb3c1" opacity=".6"/>
+      <circle cx="80" cy="70" r="3" fill="#f4b183"/>
+      <!-- рты (переключаются по настроению) -->
+      <path class="mouth mouth-smile" d="M67 79 Q80 92 93 79" stroke="#8d5524" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      <g class="mouth mouth-open">
+        <path d="M66 79 Q80 100 94 79 Z" fill="#a4353f"/>
+        <path d="M72 88 Q80 96 88 88 Z" fill="#ff8fa3"/>
+      </g>
+      <path class="mouth mouth-sad" d="M67 88 Q80 77 93 88" stroke="#8d5524" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      <ellipse class="mouth mouth-o" cx="80" cy="84" rx="6" ry="7" fill="#a4353f"/>
+    </svg>
+    <div id="bubble">Привет! Делай ставку и жми «Играть»!</div>
+  </section>
+
+  <main id="table">
+    <div id="cups-area">
+      <div id="die" style="visibility:hidden">
+        <span class="pip"></span><span class="pip"></span><span class="pip"></span>
+        <span class="pip"></span><span class="pip"></span><span class="pip"></span>
+        <span class="pip"></span><span class="pip"></span><span class="pip"></span>
+      </div>
+    </div>
+  </main>
+
+  <section id="control-panel">
+    <div id="level-row">
+      <button class="level-btn" data-level="0">Лёгкий ×2</button>
+      <button class="level-btn" data-level="1">Средний ×3</button>
+      <button class="level-btn" data-level="2">Сложный ×5</button>
+      <button class="level-btn" data-level="3">Очень сложный ×8</button>
+    </div>
+    <div id="bet-row">
+      <span class="bet-title">Ставка:</span>
+      <button class="bet-btn" data-bet="5">5</button>
+      <button class="bet-btn" data-bet="10">10</button>
+      <button class="bet-btn" data-bet="20">20</button>
+      <button class="bet-btn" data-bet="50">50</button>
+      <span id="bet-label"></span>
+    </div>
+    <button id="btn-play">▶ Играть</button>
+    <p id="hint">Чем сложнее уровень, тем больше стаканов, быстрее перемешивание и выше выигрыш!</p>
+  </section>
+</div>
+
+<div id="flash"></div>
+<div id="bankrupt-modal" class="hidden">
+  <div class="modal-card">
+    <div class="modal-emoji">😢➡️😊</div>
+    <h2>Монеты закончились!</h2>
+    <p>Не грусти — Стив добрый.<br>Он даёт тебе ещё <b>100 🪙</b>. Играй дальше!</p>
+    <button id="btn-rescue">Взять монеты 🪙</button>
+  </div>
+</div>
+<canvas id="confetti"></canvas>
+
+<script>
+'use strict';
+/* ---------------- данные ---------------- */
+const LEVELS=[
+  {name:'Лёгкий',cups:3,swaps:5,swapMs:700,mult:2},
+  {name:'Средний',cups:4,swaps:8,swapMs:480,mult:3},
+  {name:'Сложный',cups:5,swaps:12,swapMs:340,mult:5},
+  {name:'Очень сложный',cups:6,swaps:16,swapMs:220,mult:8,doubleSwap:true},
+];
+const BETS=[5,10,20,50];
+const CUP_W=100,DIE_W=54,MIN_BET=BETS[0],SAVE_KEY='steveCups.v1';
+const PHASE={IDLE:'idle',SHOW:'show',SHUFFLE:'shuffle',GUESS:'guess',REVEAL:'reveal'};
+const PHRASES={
+  idle:['Делай ставку и жми «Играть»!','Сыграем ещё разок?','Попробуй угадать, где кубик!'],
+  show:['Смотри внимательно, прячу кубик!','Запоминай этот стакан!','Вот он, кубик! Следи!'],
+  shuffle:['Оп-оп-оп! Следи за стаканом!','Мешаю-мешаю!','Не моргай!'],
+  guess:['Ну и где кубик?','Какой стакан выберешь?','Думай! Где он спрятался?'],
+  win:['Молодец! Вот это глаз!','Ура! Ты угадал!','Так держать, чемпион!'],
+  lose:['Мимо! Кубик был вот здесь.','Эх, не угадал! Вот он.','Не расстраивайся, получится!'],
+  broke:['Не грусти! Вот тебе ещё 100 монет.'],
+};
+const MOODS={idle:'smile',show:'smile',shuffle:'o',guess:'smile',win:'open',lose:'sad',broke:'sad'};
+const FACES={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+
+const state={phase:PHASE.IDLE,bank:100,wins:0,losses:0,streak:0,bestStreak:0,level:0,bet:10,roundBet:0,muted:false,cups:[],dieCup:null};
+
+/* ---------------- DOM ---------------- */
+const $=s=>document.querySelector(s);
+const cupsArea=$('#cups-area'),dieEl=$('#die'),bubble=$('#bubble'),steve=$('#steve'),
+  flashEl=$('#flash'),gameEl=$('#game'),btnPlay=$('#btn-play'),btnMute=$('#btn-mute'),
+  modal=$('#bankrupt-modal'),btnRescue=$('#btn-rescue'),betLabel=$('#bet-label'),
+  bankVal=$('#bank-val'),winsVal=$('#wins-val'),lossesVal=$('#losses-val'),streakVal=$('#streak-val');
+const levelBtns=[...document.querySelectorAll('.level-btn')];
+const betBtns=[...document.querySelectorAll('.bet-btn')];
+const pips=[...document.querySelectorAll('#die .pip')];
+const canvas=$('#confetti'),ctx=canvas.getContext('2d');
+
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const rand=n=>Math.floor(Math.random()*n);
+
+/* ---------------- геометрия слотов ---------------- */
+let slotW=0;
+function layoutSlots(){
+  const n=state.cups.length||LEVELS[state.level].cups;
+  slotW=cupsArea.clientWidth/n;
+  const scale=Math.min(1,(slotW-6)/CUP_W);
+  cupsArea.style.setProperty('--cup-scale',scale);
+}
+const slotX=slot=>slot*slotW+(slotW-CUP_W)/2;
+const applyTransform=cup=>{cup.el.style.transform=`translateX(${slotX(cup.slot)}px) scale(var(--cup-scale))`;};
+
+/* ---------------- кость ---------------- */
+let dieVisible=false;
+function placeDieAt(slot){dieEl.style.transform=`translateX(${slotX(slot)+(CUP_W-DIE_W)/2}px) scale(var(--cup-scale))`;}
+function showDie(){dieVisible=true;dieEl.style.visibility='visible';}
+function hideDie(){dieVisible=false;dieEl.style.visibility='hidden';}
+function rollDieFace(){
+  const f=1+rand(6);
+  pips.forEach((p,i)=>p.style.visibility=FACES[f].includes(i)?'visible':'hidden');
+}
+
+/* ---------------- стаканы ---------------- */
+function buildCups(n){
+  cupsArea.classList.add('no-anim');
+  cupsArea.querySelectorAll('.cup').forEach(el=>el.remove());
+  state.cups=[];
+  for(let i=0;i<n;i++){
+    const el=document.createElement('div');
+    el.className='cup';
+    el.setAttribute('role','button');
+    el.setAttribute('aria-label','Стакан '+(i+1));
+    el.innerHTML='<div class="cup-inner"><div class="cup-rim"></div><div class="cup-body"></div></div>';
+    cupsArea.appendChild(el);
+    state.cups.push({el,slot:i});
+  }
+  layoutSlots();
+  state.cups.forEach(applyTransform);
+  hideDie();
+  requestAnimationFrame(()=>requestAnimationFrame(()=>cupsArea.classList.remove('no-anim')));
+}
+const lift=cup=>cup.el.classList.add('lifted');
+const lower=cup=>cup.el.classList.remove('lifted');
+
+/* ---------------- Стив говорит ---------------- */
+function say(key){
+  const list=PHRASES[key];
+  bubble.textContent=list[rand(list.length)];
+  bubble.classList.remove('pop');void bubble.offsetWidth;bubble.classList.add('pop');
+  steve.setAttribute('data-mood',MOODS[key]||'smile');
+}
+function steveJump(){
+  steve.classList.remove('jump');
+  void steve.getBoundingClientRect().width;
+  steve.classList.add('jump');
+  setTimeout(()=>steve.classList.remove('jump'),650);
+}
+
+/* ---------------- интерфейс ---------------- */
+function ensureAffordableBet(){
+  if(state.bet>state.bank){
+    const ok=BETS.filter(v=>v<=state.bank);
+    if(ok.length)state.bet=ok[ok.length-1];
+  }
+}
+function updateStats(){
+  bankVal.textContent=state.bank;
+  winsVal.textContent=state.wins;
+  lossesVal.textContent=state.losses;
+  streakVal.textContent=state.streak;
+  streakVal.parentElement.title='Рекорд серии: '+state.bestStreak;
+  const L=LEVELS[state.level];
+  levelBtns.forEach(b=>b.classList.toggle('sel',+b.dataset.level===state.level));
+  betBtns.forEach(b=>{
+    b.classList.toggle('sel',+b.dataset.bet===state.bet);
+    if(state.phase===PHASE.IDLE)b.disabled=+b.dataset.bet>state.bank;
+  });
+  betLabel.textContent=`Выигрыш: ${state.bet} × ${L.mult} = ${state.bet*L.mult} 🪙`;
+  if(state.phase===PHASE.IDLE)btnPlay.disabled=state.bet>state.bank||state.bank<MIN_BET;
+}
+function lockControls(locked){
+  [btnPlay,...levelBtns,...betBtns].forEach(b=>b.disabled=locked);
+  if(!locked)updateStats();
+}
+
+/* ---------------- звук (WebAudio, без файлов) ---------------- */
+let actx=null;
+function tone(freq,dur,type,vol,when){
+  if(state.muted)return;
+  type=type||'sine';vol=vol||.2;when=when||0;
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();}catch(e){return;}
+  if(actx.state==='suspended')actx.resume();
+  const t=actx.currentTime+when;
+  const o=actx.createOscillator(),g=actx.createGain();
+  o.type=type;o.frequency.value=freq;
+  g.gain.setValueAtTime(vol,t);
+  g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g);g.connect(actx.destination);
+  o.start(t);o.stop(t+dur+.02);
+}
+const tick=()=>tone(290+rand(40),.05,'square',.07);
+const coin=()=>{tone(880,.08,'sine',.14);tone(1320,.1,'sine',.1,.06);};
+const liftSound=()=>tone(520,.09,'triangle',.12);
+const fanfare=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.2,'triangle',.18,i*.12));
+const buzz=()=>{tone(150,.4,'sawtooth',.16);tone(105,.5,'sawtooth',.16,.06);};
+
+/* ---------------- конфетти ---------------- */
+let parts=[],rafId=null;
+const COLORS=['#f94144','#f3722c','#f9c74f','#90be6d','#43aa8b','#4d96ff','#b155e0','#ff7eb6'];
+function burstConfetti(){
+  canvas.width=innerWidth;canvas.height=innerHeight;
+  const count=140+Math.min(120,state.streak*20);
+  for(let i=0;i<count;i++)parts.push({
+    x:canvas.width/2+(Math.random()-.5)*canvas.width*.4,
+    y:canvas.height*.35,
+    vx:(Math.random()-.5)*9,
+    vy:-(4+Math.random()*8),
+    w:6+Math.random()*6,h:8+Math.random()*8,
+    rot:Math.random()*Math.PI,vrot:(Math.random()-.5)*.3,
+    color:COLORS[rand(COLORS.length)],ttl:130+rand(70),
+  });
+  if(!rafId)rafId=requestAnimationFrame(stepConfetti);
+}
+function stepConfetti(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  parts=parts.filter(p=>p.ttl-->0&&p.y<canvas.height+40);
+  for(const p of parts){
+    p.vy+=0.22;p.vx*=.99;
+    p.x+=p.vx;p.y+=p.vy;p.rot+=p.vrot;
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);
+    ctx.globalAlpha=Math.min(1,p.ttl/30);
+    ctx.fillStyle=p.color;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.restore();
+  }
+  if(parts.length)rafId=requestAnimationFrame(stepConfetti);
+  else{ctx.clearRect(0,0,canvas.width,canvas.height);rafId=null;}
+}
+
+/* ---------------- эффекты ошибки ---------------- */
+function redFlash(){flashEl.classList.remove('on');void flashEl.offsetWidth;flashEl.classList.add('on');}
+function shakeScreen(){gameEl.classList.remove('shake');void gameEl.offsetWidth;gameEl.classList.add('shake');}
+
+/* ---------------- перемешивание ---------------- */
+function swapSlots(a,b,moved){
+  const A=state.cups.find(c=>c.slot===a),B=state.cups.find(c=>c.slot===b);
+  A.el.classList.add('front');B.el.classList.add('back');
+  const t=A.slot;A.slot=B.slot;B.slot=t;
+  applyTransform(A);applyTransform(B);
+  moved.push(A,B);
+}
+async function shuffle(L){
+  let prevKey='';
+  for(let i=0;i<L.swaps;i++){
+    const moved=[];
+    const twoPairs=L.doubleSwap&&L.cups>=4&&i%3===2;
+    if(twoPairs){
+      const idx=[...Array(L.cups).keys()];
+      for(let j=idx.length-1;j>0;j--){const k=rand(j+1);const t=idx[j];idx[j]=idx[k];idx[k]=t;}
+      swapSlots(idx[0],idx[1],moved);
+      swapSlots(idx[2],idx[3],moved);
+      prevKey='';
+    }else{
+      let a,b,key;
+      do{a=rand(L.cups);b=rand(L.cups);key=a<b?a+'-'+b:b+'-'+a;}while(a===b||key===prevKey);
+      prevKey=key;
+      swapSlots(a,b,moved);
+    }
+    tick();
+    await sleep(L.swapMs+70);
+    moved.forEach(c=>c.el.classList.remove('front','back'));
+  }
+  await sleep(180);
+}
+
+/* ---------------- раунд ---------------- */
+async function playRound(){
+  if(state.phase!==PHASE.IDLE||state.bet>state.bank)return;
+  coin();
+  const L=LEVELS[state.level];
+  document.documentElement.style.setProperty('--swap-ms',L.swapMs+'ms');
+  state.roundBet=state.bet;
+  state.bank-=state.roundBet;
+  state.phase=PHASE.SHOW;
+  lockControls(true);
+  updateStats();
+  say('show');
+
+  state.dieCup=state.cups[rand(L.cups)];
+  rollDieFace();
+  placeDieAt(state.dieCup.slot);
+  showDie();
+  await sleep(350);
+  liftSound();
+  lift(state.dieCup);
+  await sleep(1500);
+  lower(state.dieCup);
+  await sleep(520);
+  hideDie();
+  await sleep(250);
+
+  state.phase=PHASE.SHUFFLE;
+  say('shuffle');
+  await shuffle(L);
+
+  state.phase=PHASE.GUESS;
+  say('guess');
+  cupsArea.classList.add('guessable');
+}
+
+async function onCupClick(cup){
+  if(state.phase!==PHASE.GUESS)return;
+  state.phase=PHASE.REVEAL;
+  cupsArea.classList.remove('guessable');
+  const L=LEVELS[state.level];
+  const win=cup===state.dieCup;
+  if(win){placeDieAt(cup.slot);showDie();}
+  liftSound();
+  lift(cup);
+  await sleep(480);
+  if(win){
+    say('win');steveJump();burstConfetti();fanfare();
+    state.bank+=state.roundBet*L.mult;
+    state.wins++;state.streak++;
+    state.bestStreak=Math.max(state.bestStreak,state.streak);
+    updateStats();
+    await sleep(1900);
+  }else{
+    say('lose');redFlash();shakeScreen();buzz();
+    state.losses++;state.streak=0;
+    updateStats();
+    await sleep(850);
+    placeDieAt(state.dieCup.slot);showDie();
+    lift(state.dieCup);
+    await sleep(1500);
+  }
+  state.cups.forEach(lower);
+  await sleep(520);
+  hideDie();
+  state.roundBet=0;
+  state.phase=PHASE.IDLE;
+  ensureAffordableBet();
+  save();
+  lockControls(false);
+  say('idle');
+  if(state.bank<MIN_BET)showBankrupt();
+}
+
+function showBankrupt(){
+  say('broke');
+  modal.classList.remove('hidden');
+}
+
+/* ---------------- сохранение ---------------- */
+function save(){
+  try{
+    localStorage.setItem(SAVE_KEY,JSON.stringify({
+      bank:state.bank,wins:state.wins,losses:state.losses,
+      streak:state.streak,bestStreak:state.bestStreak,
+      level:state.level,bet:state.bet,muted:state.muted,
+    }));
+  }catch(e){}
+}
+function load(){
+  try{
+    const d=JSON.parse(localStorage.getItem(SAVE_KEY));
+    if(d&&typeof d==='object'){
+      ['bank','wins','losses','streak','bestStreak','level','bet'].forEach(k=>{
+        if(Number.isFinite(d[k]))state[k]=Math.floor(d[k]);
+      });
+      state.muted=!!d.muted;
+      state.level=Math.min(Math.max(0,state.level),LEVELS.length-1);
+      state.bank=Math.max(0,state.bank);
+      if(!BETS.includes(state.bet))state.bet=10;
+    }
+  }catch(e){}
+}
+
+/* ---------------- события ---------------- */
+btnPlay.addEventListener('click',playRound);
+cupsArea.addEventListener('click',e=>{
+  const el=e.target.closest('.cup');
+  if(!el)return;
+  const cup=state.cups.find(c=>c.el===el);
+  if(cup)onCupClick(cup);
+});
+levelBtns.forEach(b=>b.addEventListener('click',()=>{
+  if(state.phase!==PHASE.IDLE)return;
+  state.level=+b.dataset.level;
+  coin();
+  buildCups(LEVELS[state.level].cups);
+  updateStats();
+  save();
+}));
+betBtns.forEach(b=>b.addEventListener('click',()=>{
+  if(state.phase!==PHASE.IDLE)return;
+  const v=+b.dataset.bet;
+  if(v>state.bank)return;
+  state.bet=v;
+  coin();
+  updateStats();
+  save();
+}));
+btnMute.addEventListener('click',()=>{
+  state.muted=!state.muted;
+  btnMute.textContent=state.muted?'🔇':'🔊';
+  if(state.phase===PHASE.IDLE)save();
+});
+btnRescue.addEventListener('click',()=>{
+  state.bank=100;
+  ensureAffordableBet();
+  save();
+  modal.classList.add('hidden');
+  updateStats();
+  coin();
+  say('idle');
+});
+addEventListener('resize',()=>{
+  cupsArea.classList.add('no-anim');
+  layoutSlots();
+  state.cups.forEach(applyTransform);
+  if(dieVisible&&state.dieCup)placeDieAt(state.dieCup.slot);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>cupsArea.classList.remove('no-anim')));
+});
+
+/* ---------------- старт ---------------- */
+load();
+ensureAffordableBet();
+btnMute.textContent=state.muted?'🔇':'🔊';
+buildCups(LEVELS[state.level].cups);
+updateStats();
+say('idle');
+if(state.bank<MIN_BET)showBankrupt();
+</script>
+</body>
+</html>
